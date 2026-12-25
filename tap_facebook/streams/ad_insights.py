@@ -284,13 +284,17 @@ class AdsInsightStream(Stream):
         report_end = report_start.add(days=time_increment)
 
         columns = self._get_selected_columns()
+        # Breakdowns are selectable output columns, but the API rejects a
+        # request that also lists them in "fields" (#285).
+        breakdowns = self._report_definition.get("breakdowns") or []
+        fields = [col for col in columns if col not in set(breakdowns)]
         while report_start <= sync_end_date:
             params = {
                 "level": self._report_definition["level"],
                 "action_breakdowns": self._report_definition["action_breakdowns"],
                 "action_report_time": self._report_definition["action_report_time"],
                 "breakdowns": self._report_definition["breakdowns"],
-                "fields": columns,
+                "fields": fields,
                 "time_increment": time_increment,
                 "limit": 100,
                 "action_attribution_windows": [
